@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Gourmet Express | Order Now</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="logo">GOURMET.</div>
+    <div id="cartIcon" onclick="toggleCart()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="21" r="1"></circle>
+        <circle cx="20" cy="21" r="1"></circle>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+      </svg>
+      <span id="cartCount">0</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="authDiv">
+      <h1>Hungry?<br>Order Now.</h1>
+      <div class="auth-card">
+        <h2>Welcome Back</h2>
+        <input id="signinPhone" placeholder="Phone number">
+        <button onclick="signin()">Sign In</button>
+      </div>
+
+      <div class="auth-card">
+        <h2>Create Account</h2>
+        <input id="signupName" placeholder="Name">
+        <input id="signupPhone" placeholder="Phone number">
+        <button onclick="signup()">Sign Up</button>
+      </div>
+    </div>
+
+    <div id="homeDiv" class="hidden">
+      <h2>Hello, <span id="customerName"></span> 👋</h2>
+
+      <div style="position:relative">
+        <input id="searchInput" placeholder="What are you craving?" onkeyup="searchMenu()">
+        <div id="searchResults"></div>
+      </div>
+
+      <h3 style="margin-top:40px; text-transform: uppercase; font-weight: 900;">Today's Menu</h3>
+      <div id="menuList"></div>
+    </div>
+  </div>
+
+  <div id="cartContainer">
+    <div class="cart-header">
+      <h3 style="margin:0">My Basket</h3>
+      <svg onclick="toggleCart()" style="cursor:pointer" width="24" height="24" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </div>
+    <div id="cartItems"></div>
+    <div id="cartTotal"></div>
+    <input id="tableNo" placeholder="Table Number (e.g. 5)" style="background:var(--bg-secondary); margin-top: 20px;">
+    <button onclick="placeOrder()" style="margin-top: 10px;">Place Order Now</button>
+  </div>
+
+  <script>
+    // ALL ORIGINAL LOGIC PRESERVED BELOW
+    const API_URL = "http://localhost:5000";
+    let customer = null;
+    let cart = [];
+    let menuData = [];
+
+    async function signup() {
+      const name = document.getElementById("signupName").value;
+      const phone = document.getElementById("signupPhone").value;
+      if (!name || !phone) return alert("Enter name and phone");
+      const res = await fetch(API_URL + "/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone })
+      });
+      const data = await res.json();
+      alert(data.status === "created" ? "Signup success" : "Already exists");
+    }
+
+    async function signin() {
+      const phone = document.getElementById("signinPhone").value;
+      if (!phone) return alert("Enter phone");
+      const res = await fetch(API_URL + "/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone })
+      });
+      const data = await res.json();
+      if (data.status === "success") {
+        customer = data.customer;
+        document.getElementById("authDiv").classList.add("hidden");
+        document.getElementById("homeDiv").classList.remove("hidden");
+        document.getElementById("customerName").innerText = customer.name;
+        loadFullMenu();
+      } else {
+        alert("User not found");
+      }
+    }
+
+    let searchTimer;
+    function searchMenu() {
+      clearTimeout(searchTimer);
+      const q = document.getElementById("searchInput").value.trim();
+      const resultsDiv = document.getElementById("searchResults");
+      resultsDiv.innerHTML = "";
+      if (!q) return;
+      searchTimer = setTimeout(() => {
+        const filtered = menuData.filter(item => item.dish.toLowerCase().includes(q.toLowerCase()));
+        filtered.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "search-item";
+          div.style = "padding:16px 24px; background:var(--bg-primary); border-bottom:1px solid var(--border-color); cursor:pointer; font-family:'Montserrat'; font-weight:700; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.5px;";
+          div.innerText = item.dish;
+          div.onclick = () => {
+            menuData = [item, ...menuData.filter(i => i.dish !== item.dish)];
+            renderMenu();
+            resultsDiv.innerHTML = "";
+            document.getElementById("searchInput").value = "";
+          };
+          resultsDiv.appendChild(div);
+        });
+      }, 200);
+    }
+
+    async function loadFullMenu() {
+      const res = await fetch(API_URL + "/menu");
+      menuData = await res.json();
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const menuList = document.getElementById("menuList");
+      menuList.innerHTML = "";
+      menuData.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "menu-item";
+        div.innerHTML = `
+      <img src="${item.image}" alt="${item.dish}" loading="lazy">
+      <div class="item-content">
+        <span class="item-name">${item.dish}</span>
+        <span class="item-price">₹${item.price}</span>
+      </div>
+      <div class="qty-controls">
+        <button onclick='decrementMenu("${item.dish}")'>-</button>
+        <span id="qty-${item.dish.replace(/\s/g, "")}">0</span>
+        <button onclick='incrementMenu("${item.dish}", ${item.price}, "${item.image}")'>+</button>
+      </div>
+    `;
+        menuList.appendChild(div);
+      });
+    }
+
+    function updateCartCount() {
+      document.getElementById("cartCount").innerText = cart.reduce((a, c) => a + c.qty, 0);
+    }
+
+    function renderCart() {
+      const cartDiv = document.getElementById("cartItems");
+      cartDiv.innerHTML = "";
+      let total = 0;
+      cart.forEach((i, index) => {
+        total += i.qty * i.price;
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+      <div style="flex-grow:1">
+        <strong style="display:block; margin-bottom:4px;">${i.dish}</strong>
+        <small style="color:var(--text-secondary)">₹${i.price} / item</small>
+      </div>
+      <div class="qty-controls" style="transform: scale(0.8)">
+        <button onclick="decrementCart(${index})">-</button>
+        <span>${i.qty}</span>
+        <button onclick="incrementCart(${index})">+</button>
+      </div>
+    `;
+        cartDiv.appendChild(div);
+      });
+      document.getElementById("cartTotal").innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-family:'Montserrat'; font-weight:700; color:var(--text-secondary)">TOTAL</span>
+        <span style="font-family:'Montserrat'; font-weight:900; font-size:1.8rem;">₹${total}</span>
+    </div>
+  `;
+      updateCartCount();
+    }
+
+    function toggleCart() {
+      document.getElementById("cartContainer").classList.toggle("open");
+    }
+
+    function incrementMenu(dish, price, image) {
+      const found = cart.find(c => c.dish === dish);
+      if (found) found.qty++;
+      else cart.push({ dish: dish, price: price, qty: 1, image: image });
+      renderCart();
+      updateMenuQty(dish);
+    }
+
+    function decrementMenu(dish) {
+      const found = cart.find(c => c.dish === dish);
+      if (found) {
+        found.qty--;
+        if (found.qty <= 0) cart = cart.filter(c => c.dish !== dish);
+      }
+      renderCart();
+      updateMenuQty(dish);
+    }
+
+    function incrementCart(index) { cart[index].qty++; renderCart(); updateMenuQty(cart[index].dish); }
+    function decrementCart(index) {
+      const dish = cart[index].dish;
+      cart[index].qty--;
+      if (cart[index].qty <= 0) cart.splice(index, 1);
+      renderCart();
+      updateMenuQty(dish);
+    }
+
+    function updateMenuQty(dish) {
+      const el = document.getElementById("qty-" + dish.replace(/\s/g, ""));
+      const found = cart.find(c => c.dish === dish);
+      if (el) el.innerText = found ? found.qty : 0;
+    }
+
+    async function placeOrder() {
+      const table = document.getElementById("tableNo").value;
+      if (!table || cart.length === 0) return alert("Select food and table number");
+      const res = await fetch(API_URL + "/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerPhone: customer.phone, table, items: cart })
+      });
+      const data = await res.json();
+      if (data.status === "ordered") {
+        alert("Deliciousness is on its way!");
+        cart = [];
+        renderCart();
+        document.querySelectorAll('[id^="qty-"]').forEach(el => el.innerText = 0);
+        document.getElementById("tableNo").value = "";
+        toggleCart();
+      }
+    }
+  </script>
+
+</body>
+
+</html>

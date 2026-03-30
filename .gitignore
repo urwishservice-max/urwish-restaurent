@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+dist/
+.next/
+out/
+build/
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# IDEs and Tools
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+*.log
+
+# Backend specific
+uploads/
+debug_*.js
+test_*.js
+check_*.js

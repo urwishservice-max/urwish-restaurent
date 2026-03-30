@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #FFD700;
+  --color-primary-foreground: #000000;
+  --color-secondary: #FFFFFF;
+  --color-secondary-foreground: #000000;
+}
+
+:root {
+  --primary: #FFD700;
+  --primary-foreground: #000000;
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+body {
+  @apply bg-white text-black font-sans;
+}
+
+.premium-card {
+  @apply bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 border border-gray-100 overflow-hidden;
+}
+
+.btn-primary {
+  @apply bg-primary text-black px-6 py-3 rounded-xl font-bold hover:scale-105 transition-transform active:scale-95 shadow-md flex items-center justify-center gap-2;
+}
