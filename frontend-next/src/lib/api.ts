@@ -1,10 +1,14 @@
 import axios from 'axios';
 
-const rawUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/';
-const baseURL = rawUrl.endsWith('/') ? rawUrl : `${rawUrl}/`;
+let rawUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/';
+if (!rawUrl.includes('/api')) {
+  rawUrl = rawUrl.endsWith('/') ? `${rawUrl}api/` : `${rawUrl}/api/`;
+} else {
+  rawUrl = rawUrl.endsWith('/') ? rawUrl : `${rawUrl}/`;
+}
 
 const api = axios.create({
-  baseURL,
+  baseURL: rawUrl,
 });
 
 // Add token to requests if available
