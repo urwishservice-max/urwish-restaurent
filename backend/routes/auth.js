@@ -42,6 +42,37 @@ router.post('/admin/login', async (req, res) => {
   }
 });
 
+// Direct Signup (No OTP)
+router.post('/customer/signup', async (req, res) => {
+  try {
+    const { phone, name, dob } = req.body;
+    if (!phone || !name || !dob) {
+      return res.status(400).json({ error: "Name, Phone, and Date of Birth are required for registration" });
+    }
+
+    let user = await User.findOne({ phone });
+    if (user) {
+      return res.status(400).json({ error: "User already exists. Please Login." });
+    }
+
+    user = new User({ name, phone, dateOfBirth: dob, role: "customer" });
+    await user.save();
+
+    // WHATSAPP TRIGGER: Signup Welcome
+    try {
+      const { sendWhatsApp } = require('../utils/whatsapp');
+      sendWhatsApp(phone, `🎉 Welcome to UrWish Restaurant, ${name}! Thank you for joining our family. We can't wait to serve you your first meal! 🍽️`);
+    } catch (wsErr) {
+      console.error("WhatsApp notification failed:", wsErr.message);
+    }
+
+    const token = generateToken(user);
+    res.json({ status: "success", user, token });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Step 1: Send OTP (Signup ONLY)
 router.post('/customer/send-otp', async (req, res) => {
   try {

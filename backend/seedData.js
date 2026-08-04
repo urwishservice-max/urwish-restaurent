@@ -70,4 +70,8 @@ const seedDB = async () => {
     }
 };
 
-seedDB();
+module.exports = { sampleMenu, seedDB };
+
+if (require.main === module) {
+    seedDB();
+}

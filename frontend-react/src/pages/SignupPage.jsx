@@ -16,10 +16,11 @@ const SignupPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/auth/customer/send-otp', formData);
-      setStep(2);
+      const res = await axios.post('http://localhost:5000/api/auth/customer/signup', formData);
+      login(res.data.user, res.data.token);
+      navigate('/');
     } catch (err) {
-      alert(err.response?.data?.error || "Failed to send OTP");
+      alert(err.response?.data?.error || "Failed to sign up");
     } finally {
       setLoading(false);
     }
@@ -106,7 +107,7 @@ const SignupPage = () => {
               disabled={loading}
               className="w-full btn-primary py-4 rounded-2xl text-lg font-black shadow-primary/30 flex items-center justify-center gap-3 mt-6"
             >
-              {loading ? <Loader2 className="animate-spin" /> : <>Send OTP <ArrowRight /></>}
+              {loading ? <Loader2 className="animate-spin" /> : <>Sign Up <ArrowRight /></>}
             </button>
           </form>
         ) : (
