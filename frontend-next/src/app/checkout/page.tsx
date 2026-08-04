@@ -74,7 +74,7 @@ export default function CheckoutPage() {
     
     try {
       const { data } = await api.post('orders', {
-        customer: { name: user.name, phone: user.phone },
+        customer: { name: user?.name || 'Customer', phone: user?.phone || '' },
         tableNumber: finalTable,
         items: cart,
         totalAmount
